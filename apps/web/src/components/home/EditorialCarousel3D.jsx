@@ -94,8 +94,8 @@ function getCardState(o, layout) {
   // Stacking z-index: cards closer to center have higher priority
   const zIndex = Math.round(100 - a * 10);
 
-  // Text opacity: visible only near center, max(0, 1 - 1.8a)
-  const textOpacity = Math.max(0, 1 - 1.8 * a);
+  // Text opacity: visible across front 3 cards, max(0, 1 - 1.2 * a)
+  const textOpacity = Math.max(0, 1 - 1.2 * a);
   const textTranslateY = (1 - textOpacity) * 10;
 
   // Hinge: bottom-inner corner

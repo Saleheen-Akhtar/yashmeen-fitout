@@ -91,7 +91,6 @@ export default function Works() {
   const prerenderData = getPrerenderData();
   const hasPrerenderedProjects = Array.isArray(prerenderData.projects);
   const prerenderedProjects = hasPrerenderedProjects ? prerenderData.projects : [];
-  const [viewMode, setViewMode] = useState("grid");
   const [status, setStatus] = useState(hasPrerenderedProjects ? "ready" : "loading");
   const [liveProjects, setLiveProjects] = useState(() => mapProjects(prerenderedProjects));
 
@@ -164,25 +163,9 @@ export default function Works() {
           <h2 className="u-text-h2">{pageCopy.selected_work}</h2>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "24px" }}>
-          <div className="works-view-switcher">
-            <button
-              type="button"
-              aria-pressed={viewMode === "grid"}
-              className={`works-switch-btn ${viewMode === "grid" ? "active" : ""}`}
-              onClick={() => setViewMode("grid")}
-            >{pageCopy.grid}</button>
-            <button
-              type="button"
-              aria-pressed={viewMode === "carousel"}
-              className={`works-switch-btn ${viewMode === "carousel" ? "active" : ""}`}
-              onClick={() => setViewMode("carousel")}
-            >{pageCopy.gallery}</button>
-          </div>
-          <span className="works-bento-count" aria-label="Featured projects count">
-            ({String(displayedProjects.length).padStart(2, "0")})
-          </span>
-        </div>
+        <span className="works-bento-count" aria-label="Featured projects count">
+          ({String(displayedProjects.length).padStart(2, "0")})
+        </span>
       </div>
 
       {displayedProjects.length === 0 ? (
@@ -191,48 +174,6 @@ export default function Works() {
             ? "Loading projects..."
             : "Our latest projects will appear here shortly."}
         </p>
-      ) : viewMode === "grid" ? (
-        <div className="works-featured-grid">
-          {displayedProjects.map((proj) => (
-            <Link
-              key={proj.id}
-              to={`/project/details/${proj.id}`}
-              className="works-featured-card"
-              aria-label={`View project: ${proj.name}`}
-            >
-              <div className="works-featured-img-wrap">
-                {proj.img ? (
-                  <img
-                    src={proj.img}
-                    alt={proj.imgAlt}
-                    loading="lazy"
-                    onError={(e) => {
-                      e.currentTarget.onerror = null;
-                      e.currentTarget.src = "/static/media-unavailable.svg";
-                    }}
-                  />
-                ) : (
-                  <div className="project-media-unavailable">
-                    {pageCopy.project_media_unavailable}
-                  </div>
-                )}
-              </div>
-
-              <div className="works-featured-shade" aria-hidden="true" />
-
-              <div className="works-featured-content">
-                <span className="works-featured-tag">
-                  {proj.num} / {proj.tag}
-                </span>
-                <h3 className="works-featured-title">{proj.name}</h3>
-                <div className="works-featured-meta">
-                  <span>{proj.location}</span>
-                  <span className="works-featured-explore">Explore &rarr;</span>
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
       ) : (
         <div className="works-carousel-bleed">
           <Suspense fallback={<Loading />}>

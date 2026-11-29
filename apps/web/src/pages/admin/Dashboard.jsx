@@ -411,6 +411,8 @@ export default function Dashboard() {
       videoUrl: "",
       sector: "Residential",
       description: "",
+      isFeatured: false,
+      featuredOrder: 0,
     });
     setProjectFiles([]);
     setExistingImages([]);
@@ -431,6 +433,8 @@ export default function Dashboard() {
       videoUrl: proj.videoUrl || "",
       sector: proj.sector || "",
       description: proj.description || "",
+      isFeatured: Boolean(proj.isFeatured),
+      featuredOrder: Number(proj.featuredOrder) || 1,
     });
     setProjectFiles([]);
     setExistingImages(proj.images || []);
@@ -460,6 +464,8 @@ export default function Dashboard() {
       fd.append("videoUrl", projectForm.videoUrl || "");
       fd.append("sector", projectForm.sector || "");
       fd.append("description", projectForm.description || "");
+      fd.append("isFeatured", Boolean(projectForm.isFeatured));
+      fd.append("featuredOrder", Number(projectForm.featuredOrder) || 0);
       projectFiles.forEach((f) => fd.append("images", f));
 
       if (editingProject?._id) {

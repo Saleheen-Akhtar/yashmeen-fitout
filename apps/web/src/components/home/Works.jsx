@@ -20,23 +20,68 @@ const BENTO_CLASSES = [
 
 const resolveProjectImage = resolveMediaUrl;
 
-const mapProjects = (items = []) => items.slice(0, 6).map((p, idx) => {
-  const catLabel = typeof p.categoryId === "object" && p.categoryId?.categoryName
-    ? p.categoryId.categoryName
-    : p.sector || "FIT-OUT";
-  const locLabel = p.location || "DUBAI";
-  const yearStr = p.createdAt ? String(new Date(p.createdAt).getFullYear()) : "2026";
-  return {
-    id: p._id,
-    num: `(${String(idx + 1).padStart(2, "0")})`,
-    name: p.title,
-    tag: `${catLabel.toUpperCase()} · ${locLabel.toUpperCase()}`,
-    year: yearStr,
-    img: resolveProjectImage(p.images?.[0]),
-    imgAlt: `${p.title} - ${locLabel}`,
-    className: BENTO_CLASSES[idx % BENTO_CLASSES.length],
-  };
-});
+const FLAGSHIP_PRIORITIES = [
+  "palm jumeirah",
+  "executive towers",
+  "burj vista",
+  "dubai hills",
+  "pearl jumeirah",
+  "gold souq",
+];
+
+const getProjectScore = (p) => {
+  const text = `${p.title || ""} ${p.location || ""} ${p.sector || ""}`.toLowerCase();
+  for (let i = 0; i < FLAGSHIP_PRIORITIES.length; i++) {
+    if (text.includes(FLAGSHIP_PRIORITIES[i])) return 100 - i;
+  }
+  return 0;
+};
+
+const mapProjects = (items = []) => {
+  if (!Array.isArray(items) || items.length === 0) return [];
+
+  // Dynamically prioritize projects marked as isFeatured, sorted by featuredOrder then createdAt
+  const featured = items
+    .filter((p) => p && p.isFeatured === true)
+    .sort((a, b) => {
+      const orderA = a.featuredOrder && a.featuredOrder > 0 ? Number(a.featuredOrder) : 999;
+      const orderB = b.featuredOrder && b.featuredOrder > 0 ? Number(b.featuredOrder) : 999;
+      if (orderA !== orderB) return orderA - orderB;
+      return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+    });
+
+  const nonFeatured = items
+    .filter((p) => p && !p.isFeatured)
+    .sort((a, b) => {
+      const aHasImg = a.images && a.images.length > 0 && a.images[0] ? 1 : 0;
+      const bHasImg = b.images && b.images.length > 0 && b.images[0] ? 1 : 0;
+      if (bHasImg !== aHasImg) return bHasImg - aHasImg;
+      const scoreDiff = getProjectScore(b) - getProjectScore(a);
+      if (scoreDiff !== 0) return scoreDiff;
+      return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+    });
+
+  const ordered = [...featured, ...nonFeatured].slice(0, 6);
+
+  return ordered.map((p, idx) => {
+    const catLabel = typeof p.categoryId === "object" && p.categoryId?.categoryName
+      ? p.categoryId.categoryName
+      : p.sector || "FIT-OUT";
+    const locLabel = p.location || "DUBAI";
+    const yearStr = p.createdAt ? String(new Date(p.createdAt).getFullYear()) : "2026";
+    return {
+      id: p._id || p.id,
+      num: `(${String(idx + 1).padStart(2, "0")})`,
+      name: p.title,
+      tag: `${catLabel.toUpperCase()} · ${locLabel.toUpperCase()}`,
+      location: locLabel.toUpperCase(),
+      year: yearStr,
+      img: resolveProjectImage(p.images?.[0]),
+      imgAlt: `${p.title} - ${locLabel}`,
+      className: BENTO_CLASSES[idx % BENTO_CLASSES.length],
+    };
+  });
+};
 
 export default function Works() {
   const { content } = useWebsiteContent();
@@ -52,15 +97,10 @@ export default function Works() {
 
   useEffect(() => {
     let cancelled = false;
-    let viewRaf = 0;
-
-    if (window.matchMedia("(min-width: 1024px)").matches) {
-      viewRaf = window.requestAnimationFrame(() => setViewMode("carousel"));
-    }
 
     const loadProjects = async () => {
       try {
-        const res = await projectAPI.getAll({ limit: 12 });
+        const res = await projectAPI.getAll({ limit: 50 });
         const items = res?.data?.data ?? [];
         if (!cancelled && Array.isArray(items) && items.length > 0) {
           setLiveProjects(mapProjects(items));
@@ -83,12 +123,26 @@ export default function Works() {
     window.addEventListener("projects-updated", onRefresh);
     return () => {
       cancelled = true;
-      if (viewRaf) window.cancelAnimationFrame(viewRaf);
       unsubscribeCache();
       window.removeEventListener("site-content-updated", onRefresh);
       window.removeEventListener("projects-updated", onRefresh);
     };
   }, []);
+
+  useEffect(() => {
+    // Warm browser image cache for top 3 showcase projects during idle time
+    if (typeof window !== "undefined" && Array.isArray(liveProjects) && liveProjects.length > 0) {
+      const topImages = liveProjects.slice(0, 3).map((p) => p.img).filter(Boolean);
+      topImages.forEach((src) => {
+        const link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "image";
+        link.href = src;
+        link.fetchPriority = "high";
+        document.head.appendChild(link);
+      });
+    }
+  }, [liveProjects]);
 
   // Only real projects from the CMS are shown; no invented placeholders.
   const displayedProjects = liveProjects;
@@ -138,36 +192,43 @@ export default function Works() {
             : "Our latest projects will appear here shortly."}
         </p>
       ) : viewMode === "grid" ? (
-        <div className="works-bento-grid">
+        <div className="works-featured-grid">
           {displayedProjects.map((proj) => (
             <Link
               key={proj.id}
               to={`/project/details/${proj.id}`}
-              className={`works-card ${proj.className}`}
+              className="works-featured-card"
+              aria-label={`View project: ${proj.name}`}
             >
-              <div className="works-card-image-wrap">
-                <div className="works-card-image-inner">
-                  {proj.img ? (
-                    <img
-                      src={proj.img}
-                      alt={proj.imgAlt}
-                      loading="lazy"
-                      onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/static/media-unavailable.svg"; }}
-                    />
-                  ) : (
-                    <div className="project-media-unavailable">{pageCopy.project_media_unavailable}</div>
-                  )}
-                </div>
+              <div className="works-featured-img-wrap">
+                {proj.img ? (
+                  <img
+                    src={proj.img}
+                    alt={proj.imgAlt}
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = "/static/media-unavailable.svg";
+                    }}
+                  />
+                ) : (
+                  <div className="project-media-unavailable">
+                    {pageCopy.project_media_unavailable}
+                  </div>
+                )}
               </div>
 
-              <div className="works-card-meta">
-                <div>
-                  <span className="works-card-tag">
-                    {proj.num} / {proj.tag}
-                  </span>
-                  <h3 className="works-card-title">{proj.name}</h3>
+              <div className="works-featured-shade" aria-hidden="true" />
+
+              <div className="works-featured-content">
+                <span className="works-featured-tag">
+                  {proj.num} / {proj.tag}
+                </span>
+                <h3 className="works-featured-title">{proj.name}</h3>
+                <div className="works-featured-meta">
+                  <span>{proj.location}</span>
+                  <span className="works-featured-explore">Explore &rarr;</span>
                 </div>
-                <span>{proj.year}</span>
               </div>
             </Link>
           ))}

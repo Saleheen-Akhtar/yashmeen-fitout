@@ -11,42 +11,16 @@ export default function Process() {
 
   return (
     <section className="process-editorial-section wrap" id="process" aria-label="Our Delivery Process">
-      <div className="process-layout-grid">
-        {/* Left Column: Tag, Photo & 6-Stage List */}
-        <div className="process-left-col">
-          <div>
-            <span className="eyebrow">{content.process.eyebrow}</span>
-            <div className="process-photo-wrap" style={{ marginTop: "1rem" }}>
-              <img
-                src={resolveMediaUrl(content.process.image)}
-                onError={mediaFallback}
-                alt={content.process.imageAlt}
-                loading="lazy"
-              />
-            </div>
-          </div>
-
-          <div className="process-accordion-list">
-            {steps.map((step, i) => (
-              <div key={step.num || i} className="process-accordion-item">
-                <span className="process-item-index">{step.num || `(${String(i + 1).padStart(2, "0")})`}</span>
-                <div>
-                  <h3 className="process-item-title">{step.title}</h3>
-                  <p className="process-item-desc">{step.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Right Column: Statement, Lead & Action */}
-        <div className="process-right-col">
+      {/* Symmetrical Top Intro Row */}
+      <div className="process-intro-row">
+        <div className="process-intro-copy">
+          <span className="eyebrow">{content.process.eyebrow}</span>
           <h2 className="process-display-statement">
             {content.process.headline}
           </h2>
 
           <div className="process-narrative-copy">
-            <p style={{ marginBottom: "1.5rem" }}>
+            <p style={{ marginBottom: "1.25rem" }}>
               {content.process.paragraph1}
             </p>
             <p>
@@ -54,15 +28,39 @@ export default function Process() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={openEnquiry}
-            className="btn-pill btn-pill-dark"
-          >
-            <span>{content.process.ctaText}</span>
-            <span className="g-circle" aria-hidden="true" />
-          </button>
+          <div style={{ marginTop: "2rem" }}>
+            <button
+              type="button"
+              onClick={openEnquiry}
+              className="btn-pill btn-pill-dark"
+            >
+              <span>{content.process.ctaText}</span>
+              <span className="g-circle" aria-hidden="true" />
+            </button>
+          </div>
         </div>
+
+        <div className="process-intro-photo">
+          <div className="process-photo-wrap">
+            <img
+              src={resolveMediaUrl(content.process.image)}
+              onError={mediaFallback}
+              alt={content.process.imageAlt}
+              loading="lazy"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 6-Stage Process Ledger Grid */}
+      <div className="process-steps-grid">
+        {steps.map((step, i) => (
+          <div key={step.num || i} className="process-step-card process-accordion-item">
+            <span className="process-step-num">{step.num || `(${String(i + 1).padStart(2, "0")})`}</span>
+            <h3 className="process-step-title">{step.title}</h3>
+            <p className="process-step-desc">{step.desc}</p>
+          </div>
+        ))}
       </div>
     </section>
   );

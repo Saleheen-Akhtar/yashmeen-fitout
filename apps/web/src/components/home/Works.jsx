@@ -160,7 +160,7 @@ export default function Works() {
       <div className="works-bento-header">
         <div>
           <span className="eyebrow">{pageCopy.spaces_we_have_made}</span>
-          <h2 className="u-text-h2">{pageCopy.selected_work}</h2>
+          <h2 className="u-text-h2" style={{ margin: 0, lineHeight: 1 }}>{pageCopy.selected_work}</h2>
         </div>
 
         <span className="works-bento-count" aria-label="Featured projects count">
